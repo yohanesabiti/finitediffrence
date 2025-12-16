@@ -1,0 +1,228 @@
+%Finite Differece Method 
+clear all; close all; clc; 
+%The method solves y''+p(x)y'+q(x)y=r(x), y(a)=ya, y(b)=b, x=a:h:b  
+%Example y''+xy'+y=3x^2+2), y(0)=0, y(1)=1, x=0:0.25:1 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
+%   p=@(x)x; 
+%   q=@(x)0*x+1; 
+%   r =@(x)3*x.^2+2; 
+%   a=0;b=1;ya=0;yb=1;h=0.25; 
+    
+% p=@(x)-2*x; 
+% q=@(x)0*x+1; 
+% r =@(x)x.^2+1; 
+% a=1;b=2;ya=1;yb=-1;h=0.1; 
+  
+  p=@(x)2*x; 
+  q=@(x)0*x+2; 
+  r =@(x)5*x; 
+ a=0;b=0.5;ya=1;yb=1.5;h=0.1; 
+  
+% p=@(x)2*x; 
+% q=@(x)3*x; 
+% r =@(x) 9*x.^2; 
+% a=0;b=1;ya=0;yb=1;h=1/3; 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% 
+ x=a:h:b; 
+ n=length(x); 
+%Constructing the coefficient matrix A 
+A=zeros(n-2,n-2); 
+for i=1:n-2 
+    A(i,i)=-2+(h^2)*q(x(i+1)); 
+end 
+for i=1:n-3 
+    A(i+1,i)=1-0.5*h*p(x(i+2)); 
+    A(i,i+1)=1+0.5*h*p(x(i+1)); 
+end 
+%Constructing the Constant vector B 
+B(1)=(h^2)*r(x(2))-(1-0.5*h*p(x(2)))*ya; 
+B(n-2)=(h^2)*r(x(n-1))-(1+0.5*h*p(x(n-1)))*yb; 
+for i=2:n-3 
+    B(i)=(h^2)*r(x(i+1)); 
+end 
+fprintf('The resulted augmented matrix is\n') 
+disp([A B']); 
+y=A\B'; 
+y=[ya y' yb]; 
+fprintf('The solution is\n') 
+for i=1:n 
+    fprintf('y(%0.0f)=%8.6f\n',i,y(i)) 
+end 
+plot(x, y,'-.m', 'MarkerSize',15) 
+grid on 
+xlabel('x') 
+ylabel('y') 
+title('Finite Difference Solution')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+%Shooting Method 
+clear all; close all; clc; 
+%The method solves y''=p(x)y'+q(x)y+r(x), y(a)=ya, y(b)=b, x=a:h:b  
+%   a=0;b=1;ya=0;yb=2;h=0.1; 
+ a=1;b=2;ya=1;yb=3;h=0.1; 
+%   f=inline('[Y(2) 2*Y(2)+Y(1)+4]','t','Y'); 
+ f=@(t,Y)[Y(2) t.*Y(2)+(1+t).*Y(1)+5]; 
+% c1=1;c2=3;%Starting points for shooting(1) y'(a)=c1 (2)y'(a)=c2   
+% c1=1;c2=2; 
+ c1=1;c2=2; 
+  
+disp(c1); 
+[t,Y1]=rk4shoot(f,a,[ya c1],b,h);%This fuction should be written and save in same 
+folder 
+n=length(t); 
+fprintf('       t         y\n') 
+sol1=[t' Y1(:,1)]; 
+disp(sol1); 
+  
+disp(c2) 
+[t,Y2]=rk4shoot(f,a,[ya c2],b,h);%  
+fprintf('       t         y\n') 
+sol2=[t' Y2(:,1)]; 
+disp(sol2); 
+  
+hold on 
+plot(t(n),yb, 'r.','MarkerSize',40) 
+text(t(n)+0.05,yb-0.5,sprintf('%0.3f\n',yb),'Color','r', 'FontSize',8); 
+plot(t,Y1(:,1)', '-*') 
+box on 
+text(t(n)+0.02,Y1(n,1),sprintf('y\047(%0.3f)\n',c1),'Color','b', 'FontSize',8); 
+hold on 
+plot(t,Y2(:,1)', '-*') 
+text(t(n)+0.02,Y2(n,1),sprintf('y\047(%0.3f)\n',c2),'Color','b', 'FontSize',8); 
+tol=0.0001; 
+maxit=100; 
+for k=1:maxit 
+    c3=c1+(c2-c1)*(yb-Y1(n,1))/(Y2(n,1)-Y1(n,1))% obtain a new shooting point 
+    [t,Y3]=rk4shoot(f,a,[ya c3],b,h); % The shootig will contiue until the  
+    % tolerace is satisfied or  y(b)=yb is satisfied .  
+    text(t(n)+0.02,Y3(n,1),sprintf('y\047(%0.3f)\n',c3),'Color','b', 'FontSize',8); 
+    plot(t,Y3(:,1)', '-*') 
+    if abs(Y3(n,1)-yb)<tol 
+        break; 
+    end 
+    c1=c2;c2=c3; 
+    Y1(n,1)=Y2(n,1);Y2(n,1)=Y3(n,1); 
+end 
+fprintf('       t         y\n') 
+sol=[t' Y3(:,1)]; 
+disp(sol); 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+the new code
+
+
+% Shooting Method (Merged Code: Main + rk4shoot)
+clear all; close all; clc;
+
+% The method solves y'' = p(x)y' + q(x)y + r(x)
+% Boundary conditions: y(a)=ya, y(b)=yb
+
+a = 1; 
+b = 2; 
+ya = 1; 
+yb = 3; 
+h  = 0.1;
+
+% Convert second-order ODE to first-order system
+% y1' = y2
+% y2' = t*y2 + (1+t)*y1 + 5
+f = @(t,Y)[Y(2); t.*Y(2) + (1+t).*Y(1) + 5];
+
+% Initial guesses for y'(a)
+c1 = 1; 
+c2 = 2;
+
+disp(c1)
+[t,Y1] = rk4shoot(f,a,[ya c1],b,h);
+n = length(t);
+
+fprintf('       t         y\n')
+disp([t' Y1(:,1)])
+
+disp(c2)
+[t,Y2] = rk4shoot(f,a,[ya c2],b,h);
+fprintf('       t         y\n')
+disp([t' Y2(:,1)])
+
+hold on
+plot(t(n),yb,'r.','MarkerSize',40)
+text(t(n)+0.05,yb-0.5,sprintf('%0.3f\n',yb),'Color','r','FontSize',8)
+
+plot(t,Y1(:,1),'-*')
+plot(t,Y2(:,1),'-*')
+box on
+
+tol   = 1e-4;
+maxit = 100;
+
+for k = 1:maxit
+    c3 = c1 + (c2-c1)*(yb - Y1(n,1))/(Y2(n,1) - Y1(n,1));
+    [t,Y3] = rk4shoot(f,a,[ya c3],b,h);
+
+    plot(t,Y3(:,1),'-*')
+    text(t(n)+0.02,Y3(n,1),sprintf('y''(%0.3f)',c3),'FontSize',8)
+
+    if abs(Y3(n,1) - yb) < tol
+        break;
+    end
+
+    c1 = c2;
+    c2 = c3;
+    Y1(n,1) = Y2(n,1);
+    Y2(n,1) = Y3(n,1);
+end
+
+fprintf('       t         y\n')
+disp([t' Y3(:,1)])
+
+xlabel('t')
+ylabel('y')
+title('Shooting Method Solution')
+grid on
+
+%% -------- Local Function (RK4 Solver) --------
+function [t,Y] = rk4shoot(f,a,Y0,b,h)
+% RK4 solver used in Shooting Method
+
+t = a:h:b;
+n = length(t);
+
+Y = zeros(n,2);
+Y(1,:) = Y0;
+
+for i = 1:n-1
+    k1 = h * f(t(i),       Y(i,:)');
+    k2 = h * f(t(i)+h/2,   Y(i,:)' + k1/2);
+    k3 = h * f(t(i)+h/2,   Y(i,:)' + k2/2);
+    k4 = h * f(t(i)+h,     Y(i,:)' + k3);
+
+    Y(i+1,:) = Y(i,:) + ((k1 + 2*k2 + 2*k3 + k4)/6)';
+end
+end
